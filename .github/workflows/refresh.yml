@@ -9,9 +9,10 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch World Bank / OWID / IMF data
+      - name: Fetch World Bank / OWID data
         run: python3 _build/fetch.py _build/raw.json
       - name: Sanity check
         run: python3 -c "import json;d=json.load(open('_build/raw.json'));assert len(d['countries'])>200 and len(d['series']['pop'])>200"

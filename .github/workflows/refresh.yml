@@ -1,0 +1,28 @@
+name: Refresh open data
+on:
+  schedule:
+    - cron: "17 3 5 * *"   # 5th of every month, 03:17 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch World Bank / OWID / IMF data
+        run: python3 _build/fetch.py _build/raw.json
+      - name: Sanity check
+        run: python3 -c "import json;d=json.load(open('_build/raw.json'));assert len(d['countries'])>200 and len(d['series']['pop'])>200"
+      - name: Commit if changed and redeploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add _build/raw.json
+          if git diff --cached --quiet; then echo "No data change"; exit 0; fi
+          git commit -m "Refresh open data"
+          git push
+          gh workflow run pages.yml --ref main
